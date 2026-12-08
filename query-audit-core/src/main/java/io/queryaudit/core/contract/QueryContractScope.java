@@ -92,7 +92,9 @@ public final class QueryContractScope {
               + files.fileFor(key)
               + ", or rerun with -D"
               + RECORD_PROPERTY
-              + "=true and review the diff.");
+              + "=true (Maven) or -P"
+              + RECORD_PROPERTY
+              + "=true (Gradle, requires the Gradle property bridge) and review the diff.");
     }
     String failure =
         QueryContracts.verify(

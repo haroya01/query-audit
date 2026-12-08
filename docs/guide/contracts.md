@@ -67,14 +67,15 @@ QueryAudit: placeOrder() deviates from its recorded query contract (.query-audit
   INSERT: contract 1, executed 3 (+2)
     insert into order_items (order_id, sku) values (?, ?)
       at com.example.OrderService.placeOrder:87
-If the change is intended, re-record the contracts with -DqueryAudit.contracts.record=true and review the file diff.
+If the change is intended, re-record the contracts with -DqueryAudit.contracts.record=true (Maven) or -PqueryAudit.contracts.record=true (Gradle, requires the Gradle property bridge) and review the file diff.
 ```
 
 The frame can identify a JDBC proxy; inspect `reports[].queries[].stackTrace` in the
 [JSON report](reports.md#read-a-policy-failure) for available application callers.
 
-The final line names the underlying test-JVM property. Gradle projects using the bridge rerun with
-`-PqueryAudit.contracts.record=true`; Maven projects use the `-D` form shown in the diagnostic.
+The final line names the underlying test-JVM property: Maven projects use
+`-DqueryAudit.contracts.record=true`, and Gradle projects using the bridge rerun with
+`-PqueryAudit.contracts.record=true`.
 
 Failures from `@ExpectQueries`, the deprecated `@ExpectMaxQueryCount`, and snapshot contracts are test assertions
 rather than findings. Rule profiles, `disabled-rules`, `suppress-patterns`, severity overrides, and
