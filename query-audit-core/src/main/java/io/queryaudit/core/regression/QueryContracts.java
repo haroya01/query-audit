@@ -114,7 +114,9 @@ public final class QueryContracts {
         SqlParser::isDeleteQuery);
     sb.append(
         "If the change is intended, re-record the contracts with"
-            + " -DqueryAudit.contracts.record=true and review the file diff.");
+            + " -DqueryAudit.contracts.record=true (Maven) or"
+            + " -PqueryAudit.contracts.record=true (Gradle, requires the Gradle property bridge)"
+            + " and review the file diff.");
     return sb.toString();
   }
 

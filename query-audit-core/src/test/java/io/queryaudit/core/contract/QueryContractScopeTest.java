@@ -78,7 +78,9 @@ class QueryContractScopeTest {
         .hasMessageContaining("Missing query contract: link-create")
         .hasMessageContaining("Measured: @junit | link-create | 0 | 0 | 0 | 0 | 0")
         .hasMessageContaining(directory.resolve(".query-audit-contracts").toString())
-        .hasMessageContaining(QueryContractScope.RECORD_PROPERTY);
+        .hasMessageContaining("-D" + QueryContractScope.RECORD_PROPERTY + "=true")
+        .hasMessageContaining("-P" + QueryContractScope.RECORD_PROPERTY + "=true")
+        .hasMessageContaining("Gradle property bridge");
   }
 
   @Test

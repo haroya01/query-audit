@@ -75,6 +75,8 @@ class QueryContractsTest {
     assertThat(failure).contains("SELECT * FROM orders");
     assertThat(failure).contains("at com.example.OrderService.load(OrderService.java:42)");
     assertThat(failure).contains("-DqueryAudit.contracts.record=true");
+    assertThat(failure).contains("-PqueryAudit.contracts.record=true");
+    assertThat(failure).contains("Gradle property bridge");
   }
 
   @Test
