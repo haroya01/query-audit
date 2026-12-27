@@ -61,10 +61,14 @@ public class LazyLoadTracker {
       String stackTrace) {}
 
   private static final int DEFAULT_MAX_EVENTS = 10_000;
+  private static final int MAX_CAPTURED_STACK_FRAMES = 10;
+  private static final StackWalker STACK_WALKER = StackWalker.getInstance();
 
   private final Object lock = new Object();
   private final List<LazyLoadRecord> records = new ArrayList<>();
   private final List<ExplicitLoadRecord> explicitLoads = new ArrayList<>();
+  private List<LazyLoadRecord> recordsSnapshot;
+  private List<ExplicitLoadRecord> explicitLoadsSnapshot;
   private volatile boolean active = false;
   private final boolean captureLeaf;
   private final int maxEvents;
@@ -144,11 +148,23 @@ public class LazyLoadTracker {
    * @return true if {@code findById} is found in the call stack
    */
   public static boolean hasFindByIdInStack() {
-    StackTraceElement[] stack = Thread.currentThread().getStackTrace();
-    for (StackTraceElement frame : stack) {
-      if ("findById".equals(frame.getMethodName())) return true;
-    }
-    return false;
+    return STACK_WALKER.walk(
+        frames ->
+            frames.anyMatch(
+                frame ->
+                    mayContainFindById(frame.getClassName())
+                        && "findById".equals(frame.getMethodName())));
+  }
+
+  private static boolean mayContainFindById(String cls) {
+    return !cls.startsWith("java.")
+        && !cls.startsWith("javax.")
+        && !cls.startsWith("jdk.internal.")
+        && !cls.startsWith("sun.")
+        && !cls.startsWith("org.hibernate.")
+        && !cls.startsWith("org.junit.")
+        && !cls.startsWith("org.gradle.")
+        && !cls.startsWith("worker.org.gradle.");
   }
 
   /**
@@ -156,27 +172,40 @@ public class LazyLoadTracker {
    * classes (Spring, Hibernate, java.*, javax.*, proxy classes).
    */
   public static String captureApplicationStack() {
-    StackTraceElement[] stack = Thread.currentThread().getStackTrace();
-    StringBuilder sb = new StringBuilder();
-    int count = 0;
-    for (StackTraceElement frame : stack) {
-      String cls = frame.getClassName();
-      if (cls.startsWith("java.") || cls.startsWith("javax.") || cls.startsWith("jdk.")) continue;
-      if (cls.startsWith("org.hibernate.") || cls.startsWith("org.springframework.")) continue;
-      if (cls.contains("$HibernateProxy$") || cls.contains("$ByteBuddy$")) continue;
-      if (cls.startsWith("io.queryaudit.")) continue;
-      if (cls.startsWith("sun.") || cls.startsWith("com.sun.")) continue;
+    return STACK_WALKER.walk(
+        frames -> {
+          StringBuilder sb = new StringBuilder(256);
+          frames
+              .filter(frame -> isApplicationFrame(frame.getClassName()))
+              .limit(MAX_CAPTURED_STACK_FRAMES)
+              .forEach(
+                  frame -> {
+                    StackTraceElement ste = frame.toStackTraceElement();
+                    if (!sb.isEmpty()) sb.append('\n');
+                    sb.append(ste.getClassName())
+                        .append('.')
+                        .append(ste.getMethodName())
+                        .append('(')
+                        .append(ste.getFileName())
+                        .append(':')
+                        .append(ste.getLineNumber())
+                        .append(')');
+                  });
+          return sb.toString();
+        });
+  }
 
-      if (count > 0) sb.append('\n');
-      sb.append(cls).append('.').append(frame.getMethodName());
-      sb.append('(')
-          .append(frame.getFileName())
-          .append(':')
-          .append(frame.getLineNumber())
-          .append(')');
-      if (++count >= 10) break;
-    }
-    return sb.toString();
+  private static boolean isApplicationFrame(String cls) {
+    return !cls.startsWith("java.")
+        && !cls.startsWith("javax.")
+        && !cls.startsWith("jdk.")
+        && !cls.startsWith("org.hibernate.")
+        && !cls.startsWith("org.springframework.")
+        && !cls.contains("$HibernateProxy$")
+        && !cls.contains("$ByteBuddy$")
+        && !cls.startsWith("io.queryaudit.")
+        && !cls.startsWith("sun.")
+        && !cls.startsWith("com.sun.");
   }
 
   /**
@@ -191,24 +220,25 @@ public class LazyLoadTracker {
    * @return true if the call stack indicates proxy resolution
    */
   public static boolean isProxyResolution() {
-    StackTraceElement[] stack = Thread.currentThread().getStackTrace();
-    for (StackTraceElement frame : stack) {
-      String cls = frame.getClassName();
+    return STACK_WALKER.walk(frames -> frames.anyMatch(LazyLoadTracker::isProxyFrame));
+  }
 
-      // ByteBuddy interceptor (Hibernate 6 default proxy mechanism)
-      if (cls.contains("$HibernateProxy$")) return true;
-      if (cls.contains("$ByteBuddy$")) return true;
+  private static boolean isProxyFrame(StackWalker.StackFrame frame) {
+    String cls = frame.getClassName();
 
-      // Legacy CGLIB proxy (older Hibernate / Spring proxies)
-      if (cls.contains("$$EnhancerByCGLIB$$")) return true;
-      if (cls.contains("$$_jvst")) return true;
+    // ByteBuddy interceptor (Hibernate 6 default proxy mechanism)
+    if (cls.contains("$HibernateProxy$")) return true;
+    if (cls.contains("$ByteBuddy$")) return true;
 
-      // Hibernate's lazy initializer
-      String method = frame.getMethodName();
-      if (cls.contains("ByteBuddyInterceptor") && "intercept".equals(method)) return true;
-      if (cls.contains("AbstractLazyInitializer") && "initialize".equals(method)) return true;
+    // Legacy CGLIB proxy (older Hibernate / Spring proxies)
+    if (cls.contains("$$EnhancerByCGLIB$$")) return true;
+    if (cls.contains("$$_jvst")) return true;
+
+    // Hibernate's lazy initializer
+    if (cls.contains("ByteBuddyInterceptor") && "intercept".equals(frame.getMethodName())) {
+      return true;
     }
-    return false;
+    return cls.contains("AbstractLazyInitializer") && "initialize".equals(frame.getMethodName());
   }
 
   /**
@@ -236,6 +266,11 @@ public class LazyLoadTracker {
         return;
       }
       events.add(event);
+      if (events == records) {
+        recordsSnapshot = null;
+      } else {
+        explicitLoadsSnapshot = null;
+      }
     }
   }
 
@@ -252,19 +287,27 @@ public class LazyLoadTracker {
     synchronized (lock) {
       records.clear();
       explicitLoads.clear();
+      recordsSnapshot = null;
+      explicitLoadsSnapshot = null;
       droppedEvents = 0;
     }
   }
 
   public List<LazyLoadRecord> getRecords() {
     synchronized (lock) {
-      return List.copyOf(records);
+      if (recordsSnapshot == null) {
+        recordsSnapshot = records.isEmpty() ? List.of() : List.copyOf(records);
+      }
+      return recordsSnapshot;
     }
   }
 
   public List<ExplicitLoadRecord> getExplicitLoads() {
     synchronized (lock) {
-      return List.copyOf(explicitLoads);
+      if (explicitLoadsSnapshot == null) {
+        explicitLoadsSnapshot = explicitLoads.isEmpty() ? List.of() : List.copyOf(explicitLoads);
+      }
+      return explicitLoadsSnapshot;
     }
   }
 
