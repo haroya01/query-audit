@@ -23,7 +23,18 @@ public record AuditRunResult(
     AuditOutcome outcome,
     List<AuditIncompleteReason> incompleteReasons,
     AuditCoverage coverage,
-    Map<String, ComparisonInputs> comparisonInputs) {
+    Map<String, ComparisonInputs> comparisonInputs,
+    List<String> contractViolations) {
+
+  /** Retains the constructor for integrations without contract violation metadata. */
+  public AuditRunResult(
+      List<QueryAuditReport> reports,
+      AuditOutcome outcome,
+      List<AuditIncompleteReason> incompleteReasons,
+      AuditCoverage coverage,
+      Map<String, ComparisonInputs> comparisonInputs) {
+    this(reports, outcome, incompleteReasons, coverage, comparisonInputs, List.of());
+  }
 
   /** Retains the constructor for integrations without comparison input metadata. */
   public AuditRunResult(
@@ -31,7 +42,7 @@ public record AuditRunResult(
       AuditOutcome outcome,
       List<AuditIncompleteReason> incompleteReasons,
       AuditCoverage coverage) {
-    this(reports, outcome, incompleteReasons, coverage, Map.of());
+    this(reports, outcome, incompleteReasons, coverage, Map.of(), List.of());
   }
 
   public AuditRunResult {
@@ -54,6 +65,17 @@ public record AuditRunResult(
         throw new IllegalArgumentException("Comparison input test IDs must not be blank");
       }
     }
+    Objects.requireNonNull(contractViolations, "contractViolations");
+    List<String> copiedViolations = new ArrayList<>();
+    for (String testId : contractViolations) {
+      if (testId == null || testId.isBlank()) {
+        throw new IllegalArgumentException("Contract violation test IDs must not be blank");
+      }
+      if (!copiedViolations.contains(testId)) {
+        copiedViolations.add(testId);
+      }
+    }
+    contractViolations = List.copyOf(copiedViolations);
     if (comparisonInputs.values().stream().anyMatch(inputs -> inputs.capabilities().hasFailure())) {
       boolean failureRecorded =
           copiedReasons.stream()
@@ -102,7 +124,14 @@ public record AuditRunResult(
   }
 
   public AuditRunResult withComparisonInputs(Map<String, ComparisonInputs> inputs) {
-    return new AuditRunResult(reports, outcome, incompleteReasons, coverage, inputs);
+    return new AuditRunResult(
+        reports, outcome, incompleteReasons, coverage, inputs, contractViolations);
+  }
+
+  /** Returns a copy carrying the test IDs that ended with a scoped query contract failure. */
+  public AuditRunResult withContractViolations(List<String> violations) {
+    return new AuditRunResult(
+        reports, outcome, incompleteReasons, coverage, comparisonInputs, violations);
   }
 
   /** Returns a completed result with no policy or contract failures. */
@@ -161,6 +190,7 @@ public record AuditRunResult(
     List<AuditIncompleteReason> reasons = new ArrayList<>(incompleteReasons);
     reasons.addAll(coverage.incompleteReasons());
     AuditOutcome coveredOutcome = reasons.isEmpty() ? outcome : AuditOutcome.INCONCLUSIVE;
-    return new AuditRunResult(reports, coveredOutcome, reasons, coverage, comparisonInputs);
+    return new AuditRunResult(
+        reports, coveredOutcome, reasons, coverage, comparisonInputs, contractViolations);
   }
 }

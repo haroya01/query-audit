@@ -53,9 +53,10 @@ contracts enforce query counts.
 ## Report formats
 
 !!! note "Version scope"
-    QueryAudit 0.6.1 and later write report schema 1.7, which adds the finding IDs described here.
-    Comparison targets (`--require-resolved`) need 0.7.1, and 0.7.2 for an N+1 reached through a
-    Hibernate lazy proxy. QueryAudit 0.6.0 writes schema 1.6, and
+    QueryAudit 0.7.3 and later write report schema 1.8, which adds `contractViolations` (the test
+    IDs that ended with a scoped query contract failure). Schema 1.7 added the finding IDs described
+    here. Comparison targets (`--require-resolved`) need 0.7.1, and 0.7.2 for an N+1 reached
+    through a Hibernate lazy proxy. QueryAudit 0.6.0 writes schema 1.6, and
     0.5 writes both HTML and schema 1.0 JSON after a session with at least one completed audited
     result.
 
@@ -379,7 +380,7 @@ The stable schema URLs are
 [`schema/report-1.4.schema.json`](https://haroya01.github.io/query-audit/schema/report-1.4.schema.json),
 [`schema/report-1.5.schema.json`](https://haroya01.github.io/query-audit/schema/report-1.5.schema.json),
 [`schema/report-1.6.schema.json`](https://haroya01.github.io/query-audit/schema/report-1.6.schema.json), and
-[`schema/report-1.7.schema.json`](https://haroya01.github.io/query-audit/schema/report-1.7.schema.json).
+[`schema/report-1.8.schema.json`](https://haroya01.github.io/query-audit/schema/report-1.8.schema.json).
 [`schema/report.schema.json`](https://haroya01.github.io/query-audit/schema/report.schema.json)
 always points to the current version.
 

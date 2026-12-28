@@ -59,7 +59,7 @@ class CustomFindingReportTest {
     var schema =
         JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7)
             .getSchema(
-                CustomFindingReportTest.class.getResourceAsStream("/report-1.7.schema.json"));
+                CustomFindingReportTest.class.getResourceAsStream("/report-1.8.schema.json"));
     assertThat(schema.validate(JSON.readTree(text))).isEmpty();
     assertThat(schema.validate(JSON.readTree(full))).isEmpty();
   }
