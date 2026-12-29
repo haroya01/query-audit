@@ -65,10 +65,6 @@ public class ConsoleReporter implements Reporter {
     var findings = report.getFindings();
     int confirmedCount = findings.confirmed().size();
     int infoCount = findings.informational().size();
-    int passedCount = report.getTotalQueryCount() - confirmedCount - infoCount;
-    if (passedCount < 0) {
-      passedCount = 0;
-    }
 
     // Top issues by impact (within this single test)
     printTopIssues(findings.confirmed());
@@ -137,9 +133,9 @@ public class ConsoleReporter implements Reporter {
       }
     }
 
-    // Passed queries
+    // Captured queries: findings count rules hit, not statements, so never subtract them here.
     out.println();
-    out.println(color(GREEN, "[OK] " + passedCount + " queries passed"));
+    out.println(color(GREEN, "[OK] " + report.getTotalQueryCount() + " queries captured"));
 
     // Query Patterns
     printQueryPatterns(report);
@@ -379,11 +375,7 @@ public class ConsoleReporter implements Reporter {
       counts.append(color(CYAN, infoCount + " info"));
       counts.append(" | ");
     }
-    int passedCount = report.getTotalQueryCount() - confirmedCount - infoCount;
-    if (passedCount < 0) {
-      passedCount = 0;
-    }
-    counts.append(color(GREEN, passedCount + " passed"));
+    counts.append(color(GREEN, report.getTotalQueryCount() + " captured"));
 
     out.println(counts);
     out.println(color(BOLD, DIVIDER));

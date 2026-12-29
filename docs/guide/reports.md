@@ -126,7 +126,7 @@ The console reporter uses ANSI escape codes to improve readability:
 | ERROR severity tag and text | Red | `\033[31m` |
 | WARNING severity tag and text | Yellow | `\033[33m` |
 | INFO severity tag and text | Cyan | `\033[36m` |
-| OK / passed count | Green | `\033[32m` |
+| OK / captured count | Green | `\033[32m` |
 | Header dividers, section titles | Bold | `\033[1m` |
 | SQL text, dim labels | Dim | `\033[2m` |
 
@@ -732,17 +732,19 @@ state, while others need application context before a change is justified.
 ### OK
 
 ```
-[OK] 2 queries passed
+[OK] 5 queries captured
 ```
 
-Shows how many queries had no detected issues.
+Shows how many SQL statements were captured during the test. It is a capture count, not a count of
+queries without findings: the same total appears when findings are reported. The line does not
+decide the verdict, and a later budget or contract assertion can still fail the test.
 
 ### Summary
 
 ```
 ────────────────────────────────────────────────────────────────────────
   2 unique patterns | 4 total queries | 342 ms total
-  1 error | 1 info | 2 passed
+  1 error | 1 info | 4 captured
 ────────────────────────────────────────────────────────────────────────
 ```
 
@@ -753,7 +755,7 @@ The summary footer provides:
 - **Total queries** -- total number of SQL statements executed during the test
   (before deduplication).
 - **Total time** -- cumulative execution time of all intercepted queries.
-- **Breakdown** -- counts by severity plus passed queries.
+- **Breakdown** -- counts by severity plus the number of captured queries.
 
 ---
 
