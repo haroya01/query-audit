@@ -121,6 +121,7 @@ nav:
     - Spring Boot Setup: getting-started/spring-boot.md
     - Run the Example: getting-started/quickstart.md
     - Coming from QuickPerf: guide/coming-from-quickperf.md
+    - Coming from Hypersistence Utils: guide/coming-from-hypersistence.md
     - Versions and Compatibility: getting-started/versions.md
   - Guides:
     - Find an N+1:
