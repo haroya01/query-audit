@@ -42,6 +42,11 @@ dependencies {
     noHibernateTestRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }
 
+tasks.named('test') {
+    // CrossJvmFindingIdStabilityTest starts fresh JVMs with the test runtime classpath.
+    systemProperty 'queryAudit.testRuntimeClasspath', sourceSets.test.runtimeClasspath.asPath
+}
+
 tasks.register('noHibernateTest', Test) {
     description = 'Runs the JUnit5 extension lifecycle with Hibernate absent from the classpath (issue #248).'
     group = 'verification'
