@@ -1,0 +1,47 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+    implementation platform('org.springframework.boot:spring-boot-dependencies:3.4.1')
+    testImplementation platform('org.testcontainers:testcontainers-bom:1.21.4')
+
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
+
+    // Intentionally pinned to a published release so the sample follows released behavior.
+    testImplementation 'io.github.haroya01:query-audit-spring-boot-starter:0.7.2'
+    testImplementation 'io.github.haroya01:query-audit-postgresql:0.7.2'
+}
+
+def flag = { String name -> providers.gradleProperty(name).getOrElse('false') }
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // Console diagnostics are always printed; this selects the suite artifact written beside them.
+    systemProperty 'query-audit.report.format', providers.gradleProperty('sampleReportFormat').getOrElse('json')
+    systemProperty 'queryAudit.contracts.record', flag('queryAudit.contracts.record')
+    // Each switch selects an intentional regression so the fixed test and the broken one share one test method.
+    systemProperty 'sample.nPlusOne', flag('sampleNPlusOne')
+    systemProperty 'sample.missingIndex', flag('sampleMissingIndex')
+    systemProperty 'sample.extraQuery', flag('sampleExtraQuery')
+    systemProperty 'sample.extraWrite', flag('sampleExtraWrite')
+    testLogging {
+        events 'passed', 'failed'
+        showStandardStreams = true
+        exceptionFormat = 'full'
+    }
+}

@@ -72,6 +72,31 @@ jobs:
           path: examples/first-audit/build/reports/first-audit-verification/
           retention-days: 14
 
+  spring-boot-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify published Spring Boot sample
+        run: python3 .github/scripts/verify_spring_boot_audit.py --verdict build/spring-boot-audit-verdict.json
+      - name: Upload sample verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-boot-audit-verification
+          path: |
+            examples/spring-boot-audit/build/reports/spring-boot-audit-verification/
+            build/spring-boot-audit-verdict.json
+          retention-days: 14
+
   integration-test:
     runs-on: ubuntu-latest
     steps:

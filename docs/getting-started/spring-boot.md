@@ -67,6 +67,26 @@ SELECT: executed 1, expected at most 0.
 Change `select = 0` to `select = 1` and rerun: **the test should pass**.
 If the zero-budget run passes, use the [capture checklist](../guide/troubleshooting.md#queryaudit-not-detecting-any-queries).
 
+## Runnable Spring Boot sample {#runnable-spring-boot-sample}
+
+[examples/spring-boot-audit](https://github.com/haroya01/query-audit/tree/main/examples/spring-boot-audit)
+is a complete Spring Boot, Spring Data JPA, and PostgreSQL (Testcontainers) project that consumes the
+published starter and PostgreSQL module. The fixed suite passes by default; Gradle switches
+reproduce an N+1, a missing WHERE index, an extra SELECT, and an unexpected UPDATE, and the project
+also shows a `QueryContractScope` contract, the contract update flow, and the console, JSON, and HTML
+reports.
+
+Expect about **10 to 15 minutes** for the first run, including the Gradle, dependency, and
+`postgres:16-alpine` downloads. Run one verified sweep of every scenario from the repository root:
+
+```bash
+python3 .github/scripts/verify_spring_boot_audit.py
+```
+
+The script checks each scenario's exit code, JUnit result, and report evidence. It returns `0` when
+every scenario is verified, `1` when one does not match, and `2` for a usage or configuration error.
+CI runs the same script in the `spring-boot-audit` job.
+
 ## Apply the policy to an existing read test
 
 Keep its functional assertions and add these annotations directly:

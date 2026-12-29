@@ -108,6 +108,19 @@ new artifact is published, update its `build.gradle`, `PUBLISHED_VERSION` in the
 [version guide](../getting-started/versions.md) together, then rerun both checks. Keep the first-run
 example on a published dependency during release preparation.
 
+The [Spring Boot sample](../getting-started/spring-boot.md#runnable-spring-boot-sample) follows the
+same rules with Spring Boot, Spring Data JPA, and PostgreSQL in Testcontainers. Verify it with:
+
+```bash
+python3 .github/scripts/verify_spring_boot_audit.py
+```
+
+It checks the passing suite in JSON and HTML formats plus four intentional failures (N+1, missing
+index, extra SELECT budget and contract, unexpected write) against fresh JUnit XML and report
+artifacts. The script writes a JSON verdict for local tools; the independent CI job reruns the same
+script. When the sample's published version changes, update its `build.gradle` and the verifier's
+`PUBLISHED_VERSION` together.
+
 ---
 
 ## Project Structure
