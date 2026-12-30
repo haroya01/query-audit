@@ -63,6 +63,9 @@ Please be respectful and constructive in all interactions.
 
 ## AI Assistance and Automated Contributions
 
+This section applies to pull requests from external contributors, meaning anyone who is not a
+maintainer of this repository.
+
 We ask for help from people who have taken the time to understand QueryAudit. You do not need to
 know the whole codebase, and first-time contributors are welcome. You do need to understand the
 issue you picked and the change you are proposing.
@@ -392,7 +395,7 @@ BREAKING CHANGE: DetectionRule.evaluate() now returns Stream<Issue> instead of L
    - Clear description of what and why
    - Link to the approved issue (required, e.g., `Closes #123`)
    - The commands you ran and their results
-   - Any AI assistance you used (see [the policy](#ai-assistance-and-automated-contributions))
+   - For external contributors, any AI assistance you used (see [the policy](#ai-assistance-and-automated-contributions))
 
 4. **CI must pass** — Java 17 and 21 matrix build.
 
@@ -408,7 +411,7 @@ BREAKING CHANGE: DetectionRule.evaluate() now returns Stream<Issue> instead of L
 - [ ] Commit messages follow conventional commits format
 - [ ] Javadoc added for new public APIs
 - [ ] Documentation updated if user-facing behavior changed
-- [ ] AI assistance disclosed, if any
+- [ ] External contributors: AI assistance disclosed, if any
 
 ---
 
