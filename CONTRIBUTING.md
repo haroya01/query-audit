@@ -8,6 +8,7 @@ Thank you for considering contributing to QueryAudit! Whether it's a bug report,
 
 - [Code of Conduct](#code-of-conduct)
 - [Issue-First Policy](#issue-first-policy)
+- [AI Assistance and Automated Contributions](#ai-assistance-and-automated-contributions)
 - [How to Report a Bug](#how-to-report-a-bug)
 - [How to Suggest a Feature](#how-to-suggest-a-feature)
 - [Development Setup](#development-setup)
@@ -57,6 +58,30 @@ Please be respectful and constructive in all interactions.
 
 > **PRs without an approved issue will be automatically closed.**
 > This policy helps us manage contributions effectively and avoid duplicate or unwanted work.
+
+---
+
+## AI Assistance and Automated Contributions
+
+We ask for help from people who have taken the time to understand QueryAudit. You do not need to
+know the whole codebase, and first-time contributors are welcome. You do need to understand the
+issue you picked and the change you are proposing.
+
+You may use AI tools, under three conditions:
+
+1. **Say so in the PR.** Name the tool and what you used it for.
+2. **Report only what you ran.** List the commands you ran yourself and their results. If you
+   skipped a check, leave its box unchecked and say why.
+3. **Answer review questions yourself.** You should be able to explain why the change is correct
+   and what it affects.
+
+We do not accept automated or indiscriminate contributions. We may close a PR without a full
+review when:
+
+- it was opened by a bot or an unattended agent that the maintainers did not set up;
+- it does not do what its linked issue asks for;
+- it claims checks that were not run;
+- its author cannot explain the change.
 
 ---
 
@@ -366,7 +391,8 @@ BREAKING CHANGE: DetectionRule.evaluate() now returns Stream<Issue> instead of L
 3. **Open a PR** against `main` with:
    - Clear description of what and why
    - Link to the approved issue (required, e.g., `Closes #123`)
-   - How to test the change
+   - The commands you ran and their results
+   - Any AI assistance you used (see [the policy](#ai-assistance-and-automated-contributions))
 
 4. **CI must pass** — Java 17 and 21 matrix build.
 
@@ -382,6 +408,7 @@ BREAKING CHANGE: DetectionRule.evaluate() now returns Stream<Issue> instead of L
 - [ ] Commit messages follow conventional commits format
 - [ ] Javadoc added for new public APIs
 - [ ] Documentation updated if user-facing behavior changed
+- [ ] AI assistance disclosed, if any
 
 ---
 

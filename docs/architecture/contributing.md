@@ -557,6 +557,11 @@ In summary:
 
 ## Pull Request Process
 
+Every change needs an approved issue first. AI tools are allowed if you disclose them, and automated
+or indiscriminate pull requests are not accepted. Read the
+[contribution policy](https://github.com/haroya01/query-audit/blob/main/CONTRIBUTING.md#ai-assistance-and-automated-contributions)
+before you start.
+
 1. **Fork** the repository and create a feature branch from `main`:
 
     ```bash
