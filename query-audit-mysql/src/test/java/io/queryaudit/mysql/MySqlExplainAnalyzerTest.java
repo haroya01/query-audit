@@ -2,6 +2,7 @@ package io.queryaudit.mysql;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.*;
 
@@ -192,7 +193,13 @@ class MySqlExplainAnalyzerTest {
 
   @Test
   void differentLiteralValuesAreExplainedSeparately() throws SQLException {
-    mockExplainResult("users", "ALL", null, 100L, null);
+    when(statement.executeQuery(startsWith("EXPLAIN"))).thenReturn(resultSet);
+    when(resultSet.next()).thenReturn(true, false, true, false);
+    when(resultSet.getString("table")).thenReturn("users");
+    when(resultSet.getString("type")).thenReturn("ALL");
+    when(resultSet.getString("key")).thenReturn(null);
+    when(resultSet.getLong("rows")).thenReturn(100L);
+    when(resultSet.getString("Extra")).thenReturn(null);
     List<QueryRecord> queries =
         List.of(
             new QueryRecord("SELECT * FROM users WHERE id = 1", 0L, 0L, null),
@@ -267,7 +274,7 @@ class MySqlExplainAnalyzerTest {
 
       // First query: full table scan
       when(stmt1.executeQuery(startsWith("EXPLAIN"))).thenReturn(rs1);
-      when(rs1.next()).thenReturn(true);
+      when(rs1.next()).thenReturn(true, false);
       when(rs1.getString("table")).thenReturn("users");
       when(rs1.getString("type")).thenReturn("ALL");
       when(rs1.getString("key")).thenReturn(null);
@@ -276,7 +283,7 @@ class MySqlExplainAnalyzerTest {
 
       // Second query: uses index
       when(stmt2.executeQuery(startsWith("EXPLAIN"))).thenReturn(rs2);
-      when(rs2.next()).thenReturn(true);
+      when(rs2.next()).thenReturn(true, false);
       when(rs2.getString("table")).thenReturn("orders");
       when(rs2.getString("type")).thenReturn("ref");
       when(rs2.getString("key")).thenReturn("idx_user_id");
@@ -293,6 +300,65 @@ class MySqlExplainAnalyzerTest {
       assertThat(issues).hasSize(1);
       assertThat(issues.get(0).type()).isEqualTo(IssueType.FULL_TABLE_SCAN);
       assertThat(issues.get(0).table()).isEqualTo("users");
+    }
+
+    @Test
+    @DisplayName("analyzes every row of a multi-table EXPLAIN result")
+    void analyzesEveryPlanRow() throws SQLException {
+      when(statement.executeQuery(startsWith("EXPLAIN"))).thenReturn(resultSet);
+      when(resultSet.next()).thenReturn(true, true, false);
+      when(resultSet.getString("table")).thenReturn("accounts", "orders");
+      when(resultSet.getString("type")).thenReturn("const", "ALL");
+      when(resultSet.getString("key")).thenReturn("PRIMARY", "");
+      when(resultSet.getLong("rows")).thenReturn(1L, 100000L);
+      when(resultSet.getString("Extra")).thenReturn("", "Using filesort");
+
+      List<QueryRecord> queries =
+          List.of(
+              new QueryRecord(
+                  "SELECT a.id, o.amount FROM accounts a JOIN orders o ON o.account_id = a.id WHERE a.id = 1",
+                  0L,
+                  0L,
+                  null));
+
+      List<Issue> issues = analyzer.analyze(connection, queries);
+
+      assertThat(issues).hasSize(2);
+      assertThat(issues)
+          .extracting(Issue::type)
+          .containsExactly(IssueType.FULL_TABLE_SCAN, IssueType.FILESORT);
+      assertThat(issues).extracting(Issue::table).containsExactly("orders", "orders");
+      assertThat(issues.get(0).detail()).contains("100000");
+      assertThat(issues.get(1).detail()).contains("Using filesort");
+    }
+
+    @Test
+    @DisplayName("attributes findings to each qualifying plan row")
+    void attributesFindingsToEachPlanRow() throws SQLException {
+      when(statement.executeQuery(startsWith("EXPLAIN"))).thenReturn(resultSet);
+      when(resultSet.next()).thenReturn(true, true, false);
+      when(resultSet.getString("table")).thenReturn("accounts", "orders");
+      when(resultSet.getString("type")).thenReturn("ALL", "ALL");
+      when(resultSet.getLong("rows")).thenReturn(10L, 100000L);
+      when(resultSet.getString("Extra")).thenReturn("Using temporary", "Using filesort");
+
+      List<QueryRecord> queries =
+          List.of(
+              new QueryRecord(
+                  "SELECT a.id, o.amount FROM accounts a JOIN orders o ON o.account_id = a.id",
+                  0L,
+                  0L,
+                  null));
+
+      List<Issue> issues = analyzer.analyze(connection, queries);
+
+      assertThat(issues)
+          .extracting(Issue::type, Issue::table)
+          .containsExactly(
+              tuple(IssueType.FULL_TABLE_SCAN, "accounts"),
+              tuple(IssueType.TEMPORARY_TABLE, "accounts"),
+              tuple(IssueType.FULL_TABLE_SCAN, "orders"),
+              tuple(IssueType.FILESORT, "orders"));
     }
   }
 
@@ -332,7 +398,7 @@ class MySqlExplainAnalyzerTest {
   private void mockExplainResult(String table, String type, String key, long rows, String extra)
       throws SQLException {
     when(statement.executeQuery(startsWith("EXPLAIN"))).thenReturn(resultSet);
-    when(resultSet.next()).thenReturn(true);
+    when(resultSet.next()).thenReturn(true, false);
     when(resultSet.getString("table")).thenReturn(table);
     when(resultSet.getString("type")).thenReturn(type);
     when(resultSet.getString("key")).thenReturn(key);
