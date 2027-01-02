@@ -19,11 +19,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.sql.DataSource;
 import net.ttddyy.dsproxy.support.ProxyDataSource;
@@ -378,7 +381,36 @@ class ParallelAuditCaptureLauncherTest {
 
   private static void rendezvous() throws Exception {
     scenario.threads.add(Thread.currentThread());
-    scenario.barrier.await(10, TimeUnit.SECONDS);
+    BarrierBlocker blocker = new BarrierBlocker(scenario.barrier);
+    ForkJoinPool.managedBlock(blocker);
+    if (blocker.failure != null) throw blocker.failure;
+  }
+
+  // JDK 17 can leave a queued fixture unstarted unless the pool knows its worker is blocked.
+  private static final class BarrierBlocker implements ForkJoinPool.ManagedBlocker {
+    private final CyclicBarrier barrier;
+    private boolean released;
+    private Exception failure;
+
+    BarrierBlocker(CyclicBarrier barrier) {
+      this.barrier = barrier;
+    }
+
+    @Override
+    public boolean block() throws InterruptedException {
+      try {
+        barrier.await(10, TimeUnit.SECONDS);
+      } catch (BrokenBarrierException | TimeoutException e) {
+        failure = e;
+      }
+      released = true;
+      return true;
+    }
+
+    @Override
+    public boolean isReleasable() {
+      return released;
+    }
   }
 
   private static void awaitFinished() throws InterruptedException {
