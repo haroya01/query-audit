@@ -52,6 +52,20 @@ class HtmlReporterOutcomeTest {
   }
 
   @Test
+  void failedRunWithContractViolationsListsTheFailingTests(@TempDir Path output) throws Exception {
+    String testId = "[engine:junit-jupiter]/[class:OrderServiceTest]/[method:loadsOrders()]";
+    AuditRunResult run =
+        AuditRunResult.fail(List.of(findingFreeReport())).withContractViolations(List.of(testId));
+
+    new HtmlReporter().writeToFile(output, run, List.of(), List.of());
+
+    String index = Files.readString(output.resolve("index.html"));
+    assertThat(index)
+        .contains("data-outcome=\"FAIL\"", "class=\"contract-violations\"")
+        .contains("<code>" + testId + "</code>");
+  }
+
+  @Test
   void passingRunKeepsTheCleanStatus(@TempDir Path output) throws Exception {
     new HtmlReporter()
         .writeToFile(
@@ -59,7 +73,9 @@ class HtmlReporterOutcomeTest {
 
     String index = Files.readString(output.resolve("index.html"));
     String detail = Files.readString(output.resolve(CLASS_PAGE));
-    assertThat(index).contains("data-outcome=\"PASS\"", "class=\"row-pass\"", "status-dot ok-dot");
+    assertThat(index)
+        .contains("data-outcome=\"PASS\"", "class=\"row-pass\"", "status-dot ok-dot")
+        .doesNotContain("class=\"contract-violations\"");
     assertThat(detail)
         .contains("stat ok\">no findings", "method method-ok")
         .doesNotContain("data-outcome=");

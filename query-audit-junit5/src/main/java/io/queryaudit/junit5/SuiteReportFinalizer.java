@@ -157,6 +157,9 @@ class SuiteReportFinalizer implements ExtensionContext.Store.CloseableResource {
     List<QueryAuditReport> reports =
         coverageSession == null ? runState.retainedReports() : coverageSession.reports();
     AuditRunResult runResult = runState.result(reports);
+    if (!violatedContracts.isEmpty()) {
+      runResult = runResult.withContractViolations(violatedContracts);
+    }
     if (coverageSession != null) {
       runResult = coverageSession.complete(runResult);
     }

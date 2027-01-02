@@ -2,10 +2,14 @@ package io.queryaudit.junit5;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.queryaudit.core.config.ReportFormat;
+import io.queryaudit.core.config.ReportRedaction;
 import io.queryaudit.core.contract.QueryContractScope;
 import io.queryaudit.core.interceptor.QueryInterceptor;
+import io.queryaudit.core.reporter.JsonReporter;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -54,6 +58,40 @@ class ContractViolationsTest {
     violations.record("[class:B]");
 
     assertThat(violations.tests()).containsExactly("[class:B]", "[class:A]");
+  }
+
+  @Test
+  void finalizerWritesContractViolationsToReportJson(@TempDir Path output) throws Exception {
+    ContractViolations violations = new ContractViolations();
+    String testId = "[engine:junit-jupiter]/[class:OrderTest]/[method:saves()]";
+    violations.record(testId);
+    SuiteAuditState state = new SuiteAuditState();
+    SuiteReportFinalizer finalizer =
+        new SuiteReportFinalizer(
+            (runResult, dir, redaction) -> {
+              try {
+                Files.createDirectories(dir);
+                Files.writeString(
+                    dir.resolve("report.json"),
+                    JsonReporter.toRunEnvelopeJson(runResult, redaction));
+              } catch (Exception e) {
+                throw new IllegalStateException(e);
+              }
+            },
+            path -> {},
+            output,
+            ReportFormat.JSON,
+            state,
+            ReportRedaction.REDACTED);
+    finalizer.requireContractViolations(violations);
+
+    finalizer.close();
+
+    String json = Files.readString(output.resolve("report.json"));
+    assertThat(json)
+        .contains("\"schemaVersion\": \"1.8.0\"")
+        .contains("\"outcome\": \"FAIL\"")
+        .contains("\"contractViolations\": [\"" + testId.replace("/", "\\/") + "\"]");
   }
 
   private static AssertionError violation(Path directory) {

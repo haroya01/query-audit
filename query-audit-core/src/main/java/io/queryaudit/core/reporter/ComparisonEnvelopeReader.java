@@ -53,6 +53,7 @@ final class ComparisonEnvelopeReader {
       reports.add(readReport(report, i, stableIdentityRequired, schemaVersion.hasFindingIds()));
     }
     validateUniqueIdentities(reports);
+    validateContractViolations(envelope, schemaVersion.minor() >= 8);
     AuditCoverage coverage = CoverageJson.read(envelope, schemaVersion.minor() >= 5);
     Map<String, ComparisonInputs> comparisonInputs =
         ComparisonInputsJson.read(envelope, schemaVersion.minor() >= 6);
@@ -359,6 +360,26 @@ final class ComparisonEnvelopeReader {
 
     UnsupportedReportSchemaException(String message) {
       super(message);
+    }
+  }
+
+  private static void validateContractViolations(Map<?, ?> envelope, boolean required) {
+    if (!envelope.containsKey("contractViolations")) {
+      if (required) {
+        throw invalidEnvelope("envelope.contractViolations is required");
+      }
+      return;
+    }
+    Object value = envelope.get("contractViolations");
+    if (!(value instanceof List<?> entries)) {
+      throw invalidEnvelope("envelope.contractViolations must be an array");
+    }
+    for (int i = 0; i < entries.size(); i++) {
+      Object entry = entries.get(i);
+      if (!(entry instanceof String testId) || testId.isBlank()) {
+        throw invalidEnvelope(
+            "envelope.contractViolations[" + i + "] must be a non-blank string");
+      }
     }
   }
 

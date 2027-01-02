@@ -189,6 +189,13 @@ public class HtmlReporter implements Reporter {
       }
       sb.append("  </ul>\n");
     }
+    if (!run.contractViolations().isEmpty()) {
+      sb.append("  <ul class=\"contract-violations\">\n");
+      for (String testId : run.contractViolations()) {
+        sb.append("    <li><code>").append(esc(testId)).append("</code></li>\n");
+      }
+      sb.append("  </ul>\n");
+    }
     sb.append("</section>\n");
   }
 

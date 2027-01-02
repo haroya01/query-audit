@@ -202,6 +202,44 @@ class ComparisonEnvelopeReaderTest {
                 AuditRunResult.pass(List.of(report)), ReportRedaction.FULL));
   }
 
+  @Test
+  void acceptsSchema17WithoutContractViolations() throws Exception {
+    ObjectNode envelope = document();
+    envelope.put("schemaVersion", "1.7.0");
+    envelope.remove("contractViolations");
+
+    ComparisonEnvelope parsed = ComparisonEnvelopeReader.read(envelope.toString());
+    assertThat(parsed.schemaVersion()).isEqualTo(new SchemaVersion(1, 7, "1.7.0"));
+  }
+
+  @Test
+  void validatesContractViolationsInSchema18() throws Exception {
+    ObjectNode missing = document();
+    missing.remove("contractViolations");
+    assertThatThrownBy(() -> ComparisonEnvelopeReader.read(missing.toString()))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("contractViolations is required");
+
+    ObjectNode notArray = document();
+    notArray.put("contractViolations", "oops");
+    assertThatThrownBy(() -> ComparisonEnvelopeReader.read(notArray.toString()))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("must be an array");
+
+    ObjectNode blankEntry = document();
+    blankEntry.putArray("contractViolations").add(" ");
+    assertThatThrownBy(() -> ComparisonEnvelopeReader.read(blankEntry.toString()))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("must be a non-blank string");
+  }
+
+  @Test
+  void rejectsBlankContractViolationInAuditRunResult() {
+    assertThatThrownBy(() -> AuditRunResult.fail(List.of()).withContractViolations(List.of(" ")))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("must not be blank");
+  }
+
   private static ReportedFinding finding() {
     return new ReportedFinding(FINDING_ID, "acme:query/budget", null, null, null, null, null);
   }

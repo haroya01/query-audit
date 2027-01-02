@@ -159,7 +159,7 @@ class FindingIdReportTest {
 
   private static JsonSchema currentSchema() {
     return JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7)
-        .getSchema(FindingIdReportTest.class.getResourceAsStream("/report-1.7.schema.json"));
+        .getSchema(FindingIdReportTest.class.getResourceAsStream("/report-1.8.schema.json"));
   }
 
   private static QueryAuditReport report(

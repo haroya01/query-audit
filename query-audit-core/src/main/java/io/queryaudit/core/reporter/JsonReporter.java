@@ -36,7 +36,7 @@ public class JsonReporter implements Reporter {
    *
    * @since 0.5.0
    */
-  public static final String SCHEMA_VERSION = "1.7.0";
+  public static final String SCHEMA_VERSION = "1.8.0";
 
   private static final String LEGACY_SCHEMA_VERSION = "1.0.0";
 
@@ -104,6 +104,9 @@ public class JsonReporter implements Reporter {
     sb.append("  \"incompleteReasons\": ");
     appendIncompleteReasons(sb, runResult.incompleteReasons(), redactor);
     sb.append(",\n");
+    sb.append("  \"contractViolations\": ");
+    appendStringArray(sb, runResult.contractViolations());
+    sb.append(",\n");
     sb.append("  \"coverage\": ");
     CoverageJson.append(sb, runResult.coverage());
     sb.append(",\n");
@@ -151,6 +154,21 @@ public class JsonReporter implements Reporter {
       sb.append("\n");
     }
     sb.append("  ]");
+  }
+
+  private static void appendStringArray(StringBuilder sb, List<String> values) {
+    if (values.isEmpty()) {
+      sb.append("[]");
+      return;
+    }
+    sb.append("[");
+    for (int i = 0; i < values.size(); i++) {
+      if (i > 0) {
+        sb.append(", ");
+      }
+      sb.append("\"").append(escapeJson(values.get(i))).append("\"");
+    }
+    sb.append("]");
   }
 
   @Override
