@@ -17,9 +17,14 @@ jobs:
         java: [17, 21]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Test release source validation
         run: python3 -m unittest discover -s .github/scripts/tests -v
+
+      - name: Check changed Java formatting
+        run: ./gradlew spotlessCheck
 
       - uses: actions/setup-java@v4
         with:
