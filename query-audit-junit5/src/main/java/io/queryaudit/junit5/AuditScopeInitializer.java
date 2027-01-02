@@ -105,12 +105,17 @@ final class AuditScopeInitializer {
             : metadata.collectWithCapabilities(dataSource, extensions.indexMetadataProvidersById());
     if (indexes.diagnostic() == null) {
       AuditDiagnostics.capabilityFailure(
-          scope, indexes.capability(), IncompleteReasonCode.CAPABILITY_INITIALIZATION_FAILED);
-    } else {
-      AuditDiagnostics.incomplete(
           scope,
+          indexes.capability(),
           IncompleteReasonCode.CAPABILITY_INITIALIZATION_FAILED,
-          "Index metadata provider failed: " + indexes.diagnostic().description());
+          indexes.failure());
+    } else {
+      String detail = "Index metadata provider failed: " + indexes.diagnostic().description();
+      if (indexes.failure() != null && !indexes.failure().isBlank()) {
+        detail += " (" + indexes.failure() + ")";
+      }
+      AuditDiagnostics.incomplete(
+          scope, IncompleteReasonCode.CAPABILITY_INITIALIZATION_FAILED, detail);
     }
     scope.metadata(indexes.metadata());
     RepositoryCapability repository = initializeRepositoryTypes(scope);
@@ -123,7 +128,10 @@ final class AuditScopeInitializer {
       resources.attachTracker(tracker, () -> hibernate.unregisterTracker(scope.context(), tracker));
     }
     AuditDiagnostics.capabilityFailure(
-        scope, registration.capability(), IncompleteReasonCode.CAPABILITY_INITIALIZATION_FAILED);
+        scope,
+        registration.capability(),
+        IncompleteReasonCode.CAPABILITY_INITIALIZATION_FAILED,
+        registration.failure());
     scope.inputContext(
         new AuditInputContext(
             indexes.dialect(),
@@ -147,7 +155,10 @@ final class AuditScopeInitializer {
     } catch (Exception | NoClassDefFoundError failure) {
       AuditCapability capability = AuditCapability.failed("spring-data-return-types");
       AuditDiagnostics.capabilityFailure(
-          scope, capability, IncompleteReasonCode.CAPABILITY_INITIALIZATION_FAILED);
+          scope,
+          capability,
+          IncompleteReasonCode.CAPABILITY_INITIALIZATION_FAILED,
+          failure.getClass().getSimpleName());
       return new RepositoryCapability(capability, null);
     }
     return new RepositoryCapability(AuditCapability.absent(), null);

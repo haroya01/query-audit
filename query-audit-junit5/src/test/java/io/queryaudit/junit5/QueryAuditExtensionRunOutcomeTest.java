@@ -165,6 +165,12 @@ class QueryAuditExtensionRunOutcomeTest {
     try (fixture) {
       extension.beforeEach(fixture.methodContext());
       assertIncomplete(fixture, IncompleteReasonCode.CAPABILITY_INITIALIZATION_FAILED);
+      assertThat(runState(fixture).result(List.of()).incompleteReasons())
+          .singleElement()
+          .satisfies(
+              reason ->
+                  assertThat(reason.detail())
+                      .contains("Capability failed: test-index-provider (SQLException)"));
     } finally {
       PostHookFailureFixture.DATA_SOURCE = dataSource;
     }
@@ -329,9 +335,10 @@ class QueryAuditExtensionRunOutcomeTest {
           .isInstanceOf(AssertionError.class)
           .hasMessageContaining("QueryAudit detected");
 
-      assertThat(runState(fixture).result(HtmlReportAggregator.getInstance().getReports()).outcome())
+      assertThat(
+              runState(fixture).result(HtmlReportAggregator.getInstance().getReports()).outcome())
           .isEqualTo(AuditOutcome.FAIL);
-      } finally {
+    } finally {
       restoreProperty("queryAudit.profile", previousProfile);
     }
   }
@@ -354,9 +361,10 @@ class QueryAuditExtensionRunOutcomeTest {
       assertThat(HtmlReportAggregator.getInstance().getReports())
           .singleElement()
           .satisfies(report -> assertThat(report.getConfirmedIssues()).isNotEmpty());
-      assertThat(runState(fixture).result(HtmlReportAggregator.getInstance().getReports()).outcome())
+      assertThat(
+              runState(fixture).result(HtmlReportAggregator.getInstance().getReports()).outcome())
           .isEqualTo(AuditOutcome.PASS);
-      } finally {
+    } finally {
       restoreProperty("queryAudit.profile", previousProfile);
     }
   }
