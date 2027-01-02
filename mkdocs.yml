@@ -139,6 +139,7 @@ nav:
     - Annotations: guide/annotations.md
     - Configuration: guide/configuration.md
     - Comparison Inputs: guide/comparison-inputs.md
+    - Compared with Other Tools: guide/compared-with-other-tools.md
     - Suppress a Finding: guide/suppressing.md
     - Custom Extensions: guide/extensions.md
     - Optional Rules:
