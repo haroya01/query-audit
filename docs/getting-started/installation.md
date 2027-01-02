@@ -8,6 +8,7 @@ description: Add test dependencies, enforce a read-path policy, and verify an in
 | Start from | Use |
 | --- | --- |
 | An existing Spring Boot database test | [Spring Boot starter](#spring-boot) |
+| A new Spring Boot, JPA, and PostgreSQL project | [Runnable Spring Boot sample](spring-boot.md#runnable-spring-boot-sample) (about 10–15 minutes) |
 | JUnit 5 without Spring | [Plain JUnit 5](#plain-junit-5) |
 | A runnable sample | [Fail an unexpected write, then pass](quickstart.md) |
 

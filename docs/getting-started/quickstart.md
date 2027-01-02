@@ -92,6 +92,7 @@ published artifact version. Results are saved under
 | Your setup | Next step |
 | --- | --- |
 | Existing Spring Boot database test | [Install the starter](installation.md#spring-boot), then [verify capture](spring-boot.md#run-a-controlled-first-audit) |
+| New Spring Boot, JPA, and PostgreSQL project | [Runnable Spring Boot sample](spring-boot.md#runnable-spring-boot-sample) (about 10–15 minutes) |
 | Plain JUnit 5 / JDBC | [Expose the instrumented DataSource](installation.md#plain-junit-5) |
 
 Keep the test's functional assertions. Add `@EnableQueryInspector` and `@ExpectQueries` directly

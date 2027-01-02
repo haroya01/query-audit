@@ -1,0 +1,14 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+
+query-audit:
+  # The recommended profile runs the call-site N+1 rule; add the WHERE index rule for the
+  # missing-index example. query-audit-postgresql supplies the index metadata.
+  enabled-rules:
+    - missing-where-index
+  auto-open-report: false
+  contracts:
+    path: src/test/resources/query-contracts

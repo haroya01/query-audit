@@ -1,0 +1,4 @@
+# QueryAudit Query Contracts
+# Format: identityType | identityValue | selectCount | insertCount | updateCount | deleteCount | totalCount
+# @junit identityValue escapes: \| (pipe), \\ (backslash), \r (CR), \n (LF)
+@junit | order-dashboard | 2 | 0 | 0 | 0 | 2
