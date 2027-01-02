@@ -176,7 +176,8 @@ QueryAudit passed: tests succeeded and the fresh audit is PASS
 result. Invalid JSON, a missing outcome, `FAIL`, and `INCONCLUSIVE` all fail the script. A successful
 JUnit command alone is insufficient: report finalization can fail after the test body succeeds.
 Use the final JSON outcome together with the test command's exit status as the gate. A per-test
-console line such as `[OK]` can precede a later budget assertion failure and is not the final verdict.
+console line such as `[OK] 5 queries captured` reports capture only; it can precede a later budget
+assertion failure and is not the final verdict.
 
 This script targets a single-module Gradle project. In a multi-module build, use the module's test
 task, such as `:orders:test`, and the matching module-relative report path in both the deletion and

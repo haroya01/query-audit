@@ -118,8 +118,52 @@ class ConsoleReporterTest {
     String output = captureReport(report);
 
     assertThat(output).doesNotContain("CONFIRMED");
-    assertThat(output).contains("[OK]");
-    assertThat(output).contains("passed");
+    assertThat(output).contains("[OK] 1 queries captured");
+    assertThat(output).doesNotContain("passed");
+  }
+
+  @Test
+  void infoFindingOverRepeatedQueriesDoesNotReduceCapturedCount() {
+    Issue repeated =
+        new Issue(
+            IssueType.N_PLUS_ONE_SUSPECT,
+            Severity.INFO,
+            "select id from users where id = ?",
+            "users",
+            null,
+            "Repeated lookup",
+            "Consider batching");
+    QueryAuditReport report =
+        new QueryAuditReport(
+            "repeatedLookups", List.of(), List.of(repeated), List.of(), 1, 5, 1_000_000L);
+
+    String output = captureReport(report);
+
+    assertThat(output).contains("[OK] 5 queries captured");
+    assertThat(output).contains("1 info | 5 captured");
+    assertThat(output).doesNotContain("4 captured").doesNotContain("passed");
+  }
+
+  @Test
+  void confirmedFindingDoesNotReduceCapturedCount() {
+    Issue error =
+        new Issue(
+            IssueType.N_PLUS_ONE,
+            Severity.ERROR,
+            "select id from users where id = ?",
+            "users",
+            null,
+            "Executed 3 times from one call site",
+            "Use JOIN FETCH");
+    QueryAuditReport report =
+        new QueryAuditReport(
+            "confirmedIssue", List.of(error), List.of(), List.of(), 1, 3, 1_000_000L);
+
+    String output = captureReport(report);
+
+    assertThat(output).contains("[OK] 3 queries captured");
+    assertThat(output).contains("1 error | 3 captured");
+    assertThat(output).doesNotContain("2 captured").doesNotContain("passed");
   }
 
   @Test

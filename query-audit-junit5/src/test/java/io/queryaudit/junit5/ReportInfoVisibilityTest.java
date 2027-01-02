@@ -167,10 +167,9 @@ class ReportInfoVisibilityTest {
   private static void assertVisibleFindingCounts(
       String console, String html, String json, boolean expectInfo) {
     int expectedInfoCount = expectInfo ? 1 : 0;
-    int expectedPassedCount = expectInfo ? 2 : 3;
 
     assertThat(json).contains("\"infoIssues\": " + expectedInfoCount);
-    assertThat(console).contains(expectedPassedCount + " passed");
+    assertThat(console).contains("4 captured").doesNotContain("passed");
     assertThat(html).contains(expectInfo ? "2 issues" : "1 issue");
     if (expectInfo) {
       assertThat(console).contains("1 info");
