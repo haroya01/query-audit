@@ -84,18 +84,20 @@ query-audit/
 +-- query-audit-core                   Core engine (no framework dependencies)
 |   +-- detector/                      DetectionRule implementations
 |   +-- interceptor/                   QueryInterceptor, DataSourceProxyFactory
-|   +-- parser/                        SQL parser (regex-based)
+|   +-- parser/                        SQL parser facade (lightweight extraction + JSqlParser AST with fallback)
 |   +-- model/                         Issue, QueryRecord, IssueType, Severity
 |   +-- regression/                    Query count baseline & regression detection
 |   +-- baseline/                      Issue baseline (acknowledged issues)
 |   +-- config/                        QueryAuditConfig builder
-|   +-- reporter/                      ConsoleReporter, JsonReporter, HtmlReporter
+|   +-- reporter/                      ConsoleReporter, JsonReporter, HtmlReporter, GitHubActionsReporter
 |
 +-- query-audit-mysql                  MySQL-specific implementation
 |   +-- MySqlIndexMetadataProvider     SHOW INDEX + INFORMATION_SCHEMA
+|   +-- MySqlExplainAnalyzer           EXPLAIN row analysis
 |
 +-- query-audit-postgresql             PostgreSQL-specific implementation
 |   +-- PostgreSqlIndexMetadataProvider  pg_catalog system tables
+|   +-- PostgreSqlExplainAnalyzer      EXPLAIN (FORMAT JSON) analysis
 |
 +-- query-audit-junit5                 JUnit 5 integration
 |   +-- QueryAuditExtension            Lifecycle callbacks (BeforeAll/Each, AfterAll/Each)
@@ -191,7 +193,9 @@ record QueryRecord(
     long executionTimeNanos, // Execution time
     long timestamp,          // Capture time
     String stackTrace,       // Application stack frames
-    int fullStackHash        // Hash for call-site grouping
+    int fullStackHash,       // Hash for call-site grouping
+    LifecyclePhase phase,    // SETUP, TEST, or TEARDOWN
+    int parameterHash        // Bound-value identity without retaining values; 0 if unknown
 )
 ```
 
@@ -220,7 +224,7 @@ QueryAuditAnalyzer.analyze(testName, queries, indexMetadata)
        |      +- UpdateWithoutWhereDetector
        |      +- DmlWithoutIndexDetector
        |      +- RepeatedSingleInsertDetector
-       |      +- ... (51 additional rules)
+       |      +- ... (remaining registered rules)
        |      +- Each returns List<Issue>
        |
        +- 3. Filter suppressed patterns
@@ -324,12 +328,14 @@ public class SlackReporter implements Reporter {
 
 ### Extension Points Summary
 
-| Extension Point | Interface | ServiceLoader File | Purpose |
+| Extension Point | Interface | Registration | Purpose |
 |---|---|---|---|
-| Detection rule | `DetectionRule` | `io.queryaudit.core.detector.DetectionRule` | Add custom query analysis rules |
-| Database support | `IndexMetadataProvider` | `io.queryaudit.core.analyzer.IndexMetadataProvider` | Add index metadata for new databases |
-| EXPLAIN analysis | `ExplainAnalyzer` | `io.queryaudit.core.analyzer.ExplainAnalyzer` | Parse database-specific EXPLAIN output |
-| Reporter | `Reporter` | *(programmatic registration)* | Add custom report output formats |
+| Open finding rule (preferred) | `AuditRule` | `AuditExtensions.auditRule(...)` or Spring bean | Add custom query analysis rules with declared finding kinds |
+| Legacy detection rule | `DetectionRule` | `AuditExtensions.rule(...)` or ServiceLoader | Compatibility path for existing `Issue`-based rules |
+| Database support | `IndexMetadataProvider` | ServiceLoader or explicit provider | Add index metadata for new databases |
+| EXPLAIN analysis | `ExplainAnalyzer` | ServiceLoader or explicit provider | Parse database-specific EXPLAIN output |
+| Report delivery | `AuditReportSink` | `AuditExtensions.reportSink(...)` or Spring bean | Publish run-level output from a restricted summary |
+| Legacy reporter | `Reporter` | programmatic registration | Compatibility path for existing report output formats |
 
 ---
 
@@ -451,29 +457,20 @@ suppression, and baselines.
 
 ## Index Metadata Collection
 
-QueryAudit collects index information from **two sources** and merges them:
+Index information is collected by `IndexMetadataCollector` in two stages, without merging the
+sources:
 
-```
-                    +-------------------------+
-                    | IndexMetadata (merged)   |
-                    +-----------+-------------+
-                                |
-                  +-------------+-------------+
-                  |                           |
-   +--------------+----------+   +------------+-----------+
-   | Database metadata       |   | JPA @Table metadata    |
-   | (SHOW INDEX / pg_catalog)|   | (@Index annotations)   |
-   |                         |   |                        |
-   | Authoritative:          |   | Supplementary:         |
-   | real indexes from       |   | indexes declared in    |
-   | the test database       |   | JPA entity classes     |
-   +-------------------------+   +------------------------+
-```
+1. **Database metadata** (via `IndexMetadataProvider` SPI). When a provider matches the
+   database product, its result is used exclusively. It reflects the actual indexes in the
+   test database; JPA annotations are not mixed in, because they may declare indexes that do
+   not exist in the schema (for example with `ddl-auto=none` and unapplied migrations).
+2. **JPA `@Table(indexes = ...)` annotations**. These are scanned only when no database
+   provider is available (for example H2 or another unsupported database).
 
-**Database metadata** (via `IndexMetadataProvider` SPI) is authoritative -- it reflects
-the actual indexes that exist in the test database. **JPA metadata** supplements this
-with indexes declared in `@Table(indexes = ...)` that might not yet exist in the
-test schema (e.g., when using `ddl-auto=create-drop`).
+The collector records an `AuditCapability` with the metadata source and availability.
+A matching provider or JDBC metadata failure marks the capability `FAILED` and produces an
+`INCONCLUSIVE` run instead of silently falling back to JPA annotations; see
+`IndexMetadataCapabilityTest`.
 
 ### IndexMetadataProvider SPI
 
@@ -534,7 +531,7 @@ mvn test -DqueryAudit.counts.record=true
 
 ## Report Generation
 
-QueryAudit includes three reporter implementations, all in `query-audit-core`:
+QueryAudit includes four reporter implementations, all in `query-audit-core`:
 
 ### Console Report (`ConsoleReporter`)
 

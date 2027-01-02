@@ -39,9 +39,13 @@ include 'query-audit-postgresql'
 ```groovy
 dependencies {
     api project(':query-audit-core')
+    api project(':query-audit-junit5')
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation 'org.assertj:assertj-core:3.27.3'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
     testImplementation 'org.testcontainers:postgresql:1.20.4'
+    testImplementation 'org.testcontainers:junit-jupiter:1.20.4'
     testImplementation 'org.postgresql:postgresql:42.7.4'
 }
 ```
@@ -145,9 +149,12 @@ public class PostgreSqlIndexMetadataProvider implements IndexMetadataProvider {
 
 - **`supportedDatabase()`** must return a string that appears in the JDBC
   `DatabaseMetaData.getDatabaseProductName()`. For PostgreSQL, the driver returns
-  `"PostgreSQL"`, so returning `"postgresql"` (lowercase) works because the
-  matching in `QueryAuditExtension` uses `contains()` on the lowercased product
-  name.
+  `"PostgreSQL"`, so returning `"postgresql"` (lowercase) works because
+  `DatabaseProviders` matches case-insensitively using `contains()` on the lowercased
+  product name.
+- The implemented `query-audit-postgresql` module also provides and registers
+  `PostgreSqlExplainAnalyzer`; the provider sample above shows the SPI shape rather than
+  the module's per-table, prepared-statement implementation.
 - The `IndexInfo` record expects: table name, index name, column name,
   sequence position in the index, whether the index is non-unique, and
   cardinality.
