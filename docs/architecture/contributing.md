@@ -408,8 +408,12 @@ class UnionWithoutAllDetectorTest {
 
 ## How to Add a Custom Detection Rule (External)
 
-Users can add custom detection rules **without modifying QueryAudit source code**
-using either ServiceLoader auto-discovery or programmatic registration.
+Users can add custom detection rules **without modifying QueryAudit source code**.
+New rules should implement `AuditRule` and register through `AuditExtensions`, which
+supports declared finding kinds, policy selection, and host-assembled catalogs; see
+[Custom Extensions](../guide/extensions.md). The `DetectionRule` ServiceLoader and
+`QueryAuditAnalyzer` constructor paths below remain as the legacy compatibility route
+(`LegacyDetectionRuleAdapter`) for existing `Issue`-based rules.
 
 ### Option 1: ServiceLoader auto-discovery
 
@@ -511,6 +515,11 @@ In summary:
 ---
 
 ## How to Add a New Reporter
+
+New run-level transports should implement `AuditReportSink` and register through
+`AuditExtensions.reportSink(...)` (or a Spring bean); they receive the restricted,
+minimized `PublishedAuditRun` summary. The `Reporter` interface below remains the legacy
+compatibility path for existing report output.
 
 1. **Create a reporter class** implementing the `Reporter` interface from
    `query-audit-core`:
