@@ -1,5 +1,41 @@
-# Direct documentation dependencies used for the strict site build.
+# Documentation toolchain for the strict site build. Direct dependencies and
+# their transitive closure are pinned so PR validation and deployment resolve
+# the same versions. Regenerate these pins in a clean virtual environment and
+# run `mkdocs build --strict` before updating them.
 mkdocs==1.6.1
 mkdocs-material==9.7.7
 mkdocs-minify-plugin==0.8.0
 mkdocs-static-i18n==1.3.1
+
+# Transitive dependencies
+babel==2.19.0
+backrefs==8.1
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+colorama==0.4.6
+csscompressor==0.9.5
+ghp-import==2.1.0
+htmlmin2==0.1.13
+idna==3.22
+Jinja2==3.1.6
+jsmin==3.0.1
+Markdown==3.10.3
+MarkupSafe==3.0.4
+mergedeep==1.3.4
+mkdocs-get-deps==0.2.2
+mkdocs-material-extensions==1.3.1
+packaging==26.4
+paginate==0.5.7
+pathspec==1.1.1
+platformdirs==4.12.4
+Pygments==2.21.1
+pymdown-extensions==12.3
+python-dateutil==3.0.0
+PyYAML==6.0.5
+pyyaml_env_tag==1.1
+requests==2.34.2
+six==1.17.0
+tzdata==2026.6
+urllib3==2.8.1
+watchdog==6.0.0
