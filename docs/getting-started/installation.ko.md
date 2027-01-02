@@ -1,7 +1,7 @@
 ---
 title: 설치
 description: 테스트 의존성을 추가하고, 조회 경로 정책을 걸고, 일부러 만든 실패로 동작을 확인해요.
-source_digest: c11ae9b2841f
+source_digest: 261cbde58fcc
 ---
 
 # 설치 {#installation}
@@ -25,8 +25,8 @@ JDBC 드라이버, 연결 설정, 마이그레이션, 픽스처는 그대로 두
     ```kotlin
     dependencies {
         testImplementation("org.springframework.boot:spring-boot-starter-test")
-        testImplementation("io.github.haroya01:query-audit-spring-boot-starter:0.7.2") // x-release-please-version
-        testImplementation("io.github.haroya01:query-audit-mysql:0.7.2") // x-release-please-version
+        testImplementation("io.github.haroya01:query-audit-spring-boot-starter:0.8.0") // x-release-please-version
+        testImplementation("io.github.haroya01:query-audit-mysql:0.8.0") // x-release-please-version
     }
 
     tasks.test {
@@ -39,8 +39,8 @@ JDBC 드라이버, 연결 설정, 마이그레이션, 픽스처는 그대로 두
     ```groovy
     dependencies {
         testImplementation 'org.springframework.boot:spring-boot-starter-test'
-        testImplementation 'io.github.haroya01:query-audit-spring-boot-starter:0.7.2' // x-release-please-version
-        testImplementation 'io.github.haroya01:query-audit-mysql:0.7.2' // x-release-please-version
+        testImplementation 'io.github.haroya01:query-audit-spring-boot-starter:0.8.0' // x-release-please-version
+        testImplementation 'io.github.haroya01:query-audit-mysql:0.8.0' // x-release-please-version
     }
 
     test {
@@ -60,13 +60,13 @@ JDBC 드라이버, 연결 설정, 마이그레이션, 픽스처는 그대로 두
         <dependency>
             <groupId>io.github.haroya01</groupId>
             <artifactId>query-audit-spring-boot-starter</artifactId>
-            <version>0.7.2</version> <!-- x-release-please-version -->
+            <version>0.8.0</version> <!-- x-release-please-version -->
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>io.github.haroya01</groupId>
             <artifactId>query-audit-mysql</artifactId>
-            <version>0.7.2</version> <!-- x-release-please-version -->
+            <version>0.8.0</version> <!-- x-release-please-version -->
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -94,7 +94,7 @@ H2 의존성은 [실행 가능한 예제](quickstart.md)용이에요. 실제로�
     dependencies {
         testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
         testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
-        testImplementation("io.github.haroya01:query-audit-junit5:0.7.2") // x-release-please-version
+        testImplementation("io.github.haroya01:query-audit-junit5:0.8.0") // x-release-please-version
         testImplementation("net.ttddyy:datasource-proxy:1.10")
         testImplementation("com.h2database:h2:2.3.232")
     }
@@ -110,7 +110,7 @@ H2 의존성은 [실행 가능한 예제](quickstart.md)용이에요. 실제로�
     dependencies {
         testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
-        testImplementation 'io.github.haroya01:query-audit-junit5:0.7.2' // x-release-please-version
+        testImplementation 'io.github.haroya01:query-audit-junit5:0.8.0' // x-release-please-version
         testImplementation 'net.ttddyy:datasource-proxy:1.10'
         testImplementation 'com.h2database:h2:2.3.232'
     }
@@ -133,7 +133,7 @@ H2 의존성은 [실행 가능한 예제](quickstart.md)용이에요. 실제로�
         <dependency>
             <groupId>io.github.haroya01</groupId>
             <artifactId>query-audit-junit5</artifactId>
-            <version>0.7.2</version> <!-- x-release-please-version -->
+            <version>0.8.0</version> <!-- x-release-please-version -->
             <scope>test</scope>
         </dependency>
         <dependency>
