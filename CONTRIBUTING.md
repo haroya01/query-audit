@@ -117,7 +117,7 @@ cd query-audit
 # Mutation testing (70% threshold)
 ./gradlew :query-audit-core:pitest
 
-# Code formatting
+# Code formatting (only Java files changed relative to origin/main)
 ./gradlew spotlessApply
 ```
 
@@ -289,7 +289,7 @@ The project has two parser classes:
 - **Detectors are stateless** — no mutable instance fields
 - Use `query.normalizedSql()` for deduplication
 - Use `SqlParser` static methods for SQL analysis
-- Follow [Google Java Format](https://github.com/google/google-java-format) — run `./gradlew spotlessApply`
+- Follow [Google Java Format](https://github.com/google/google-java-format) - run `./gradlew spotlessApply`; the configured ratchet formats only Java files changed relative to `origin/main`, and CI runs `./gradlew spotlessCheck` on the same set
 - Write Javadoc for all public classes and methods
 - Prefer records and immutable collections (`List.of()`, `Map.of()`)
 - Keep methods small and focused
@@ -360,7 +360,7 @@ BREAKING CHANGE: DetectionRule.evaluate() now returns Stream<Issue> instead of L
 2. **Make changes** with tests. Before submitting:
    ```bash
    ./gradlew build          # Full build passes
-   ./gradlew spotlessApply  # Code is formatted
+   ./gradlew spotlessApply  # Java files changed relative to origin/main are formatted
    ```
 
 3. **Open a PR** against `main` with:

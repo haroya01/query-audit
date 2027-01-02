@@ -18,6 +18,7 @@ subprojects {
     apply plugin: 'com.vanniktech.maven.publish'
 
     spotless {
+        ratchetFrom 'origin/main'
         java {
             googleJavaFormat('1.19.2')
             removeUnusedImports()
@@ -27,7 +28,8 @@ subprojects {
     }
 
     // Do not enforce spotlessCheck during build — existing code is not yet formatted.
-    // Contributors should run ./gradlew spotlessApply on modified files before committing.
+    // CI runs spotlessCheck on files changed relative to origin/main.
+    // Contributors should run ./gradlew spotlessApply, which uses the same ratchet.
     afterEvaluate {
         tasks.named('check').configure {
             dependsOn.removeAll { dep ->
