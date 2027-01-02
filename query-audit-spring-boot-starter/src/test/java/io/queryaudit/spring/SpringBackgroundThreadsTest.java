@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,6 +27,7 @@ import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
 import org.junit.platform.launcher.core.LauncherFactory;
 import org.junit.platform.launcher.listeners.SummaryGeneratingListener;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +36,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -45,6 +49,7 @@ import org.springframework.web.bind.annotation.RestController;
 @ResourceLock(Resources.SYSTEM_PROPERTIES)
 class SpringBackgroundThreadsTest {
   private static final String ENABLED = "queryaudit.test.springThreads";
+  private static final AtomicBoolean DECORATOR_RAN = new AtomicBoolean();
 
   @Test
   void anAsyncMethodIsAwaitedAndCounted(@TempDir Path directory) throws Exception {
@@ -60,6 +65,38 @@ class SpringBackgroundThreadsTest {
 
     assertThat(report.get("outcome")).isEqualTo("PASS");
     assertThat(JsonPath.<Integer>read(report, "$.reports[0].summary.totalQueries")).isEqualTo(1);
+  }
+
+  @Test
+  void virtualThreadAsyncMethodIsAwaitedAndCounted(@TempDir Path directory) throws Exception {
+    Map<String, Object> report = passingRun(directory, VirtualThreadAsyncFixture.class);
+
+    assertThat(report.get("outcome")).isEqualTo("PASS");
+    assertThat(JsonPath.<Integer>read(report, "$.reports[0].summary.totalQueries")).isEqualTo(2);
+  }
+
+  @Test
+  void virtualThreadAsyncSqlCountsAgainstTheTestBudget(@TempDir Path directory) {
+    SummaryGeneratingListener listener = launch(directory, VirtualThreadOverBudgetFixture.class);
+
+    assertThat(listener.getSummary().getFailures())
+        .singleElement()
+        .satisfies(
+            failure ->
+                assertThat(failure.getException())
+                    .hasMessageContaining("SELECT: executed 2, expected at most 1"));
+  }
+
+  @Test
+  void existingTaskDecoratorOnVirtualThreadExecutorIsPreserved(@TempDir Path directory)
+      throws Exception {
+    DECORATOR_RAN.set(false);
+
+    Map<String, Object> report = passingRun(directory, DecoratedVirtualThreadFixture.class);
+
+    assertThat(report.get("outcome")).isEqualTo("PASS");
+    assertThat(JsonPath.<Integer>read(report, "$.reports[0].summary.totalQueries")).isEqualTo(2);
+    assertThat(DECORATOR_RAN).isTrue();
   }
 
   @Test
@@ -160,6 +197,68 @@ class SpringBackgroundThreadsTest {
     }
   }
 
+  @SpringBootTest(
+      classes = VirtualThreadApp.class,
+      properties = {
+        "query-audit.await-executors=taskExecutor",
+        "spring.threads.virtual.enabled=true"
+      })
+  @EnableQueryInspector
+  @EnabledIfSystemProperty(named = ENABLED, matches = "true")
+  static class VirtualThreadAsyncFixture {
+    @Autowired JdbcTemplate jdbc;
+    @Autowired Reads reads;
+    @Autowired
+    @Qualifier("taskExecutor")
+    TaskExecutor taskExecutor;
+
+    @Test
+    @ExpectQueries(select = 2, exact = true)
+    void readsNowAndLaterOnAVirtualThread() {
+      assertThat(taskExecutor).isInstanceOf(SimpleAsyncTaskExecutor.class);
+      jdbc.queryForObject("SELECT 1", Integer.class);
+      reads.later();
+    }
+  }
+
+  @SpringBootTest(
+      classes = VirtualThreadApp.class,
+      properties = {
+        "query-audit.await-executors=taskExecutor",
+        "spring.threads.virtual.enabled=true"
+      })
+  @EnableQueryInspector
+  @EnabledIfSystemProperty(named = ENABLED, matches = "true")
+  static class VirtualThreadOverBudgetFixture {
+    @Autowired JdbcTemplate jdbc;
+    @Autowired Reads reads;
+
+    @Test
+    @ExpectQueries(select = 1)
+    void readsNowAndLaterOnAVirtualThread() {
+      jdbc.queryForObject("SELECT 1", Integer.class);
+      reads.later();
+    }
+  }
+
+  @SpringBootTest(
+      classes = DecoratedVirtualThreadApp.class,
+      properties = "query-audit.await-executors=taskExecutor")
+  @EnableQueryInspector
+  @EnabledIfSystemProperty(named = ENABLED, matches = "true")
+  static class DecoratedVirtualThreadFixture {
+    @Autowired JdbcTemplate jdbc;
+    @Autowired Reads reads;
+
+    @Test
+    @ExpectQueries(select = 2, exact = true)
+    void readsNowAndLaterWithExistingDecorator() {
+      jdbc.queryForObject("SELECT 1", Integer.class);
+      reads.later();
+      assertThat(DECORATOR_RAN).isTrue();
+    }
+  }
+
   @SpringBootTest(classes = App.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
   @EnableQueryInspector
   @EnabledIfSystemProperty(named = ENABLED, matches = "true")
@@ -248,6 +347,30 @@ class SpringBackgroundThreadsTest {
         sum += jdbc.queryForObject("SELECT CAST(? AS INT)", Integer.class, id);
       }
       return sum;
+    }
+  }
+
+  @SpringBootConfiguration
+  @EnableAutoConfiguration
+  @EnableAsync
+  @Import(Reads.class)
+  static class VirtualThreadApp {}
+
+  @SpringBootConfiguration
+  @EnableAutoConfiguration
+  @EnableAsync
+  @Import(Reads.class)
+  static class DecoratedVirtualThreadApp {
+    @Bean
+    SimpleAsyncTaskExecutor taskExecutor() {
+      SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor("decorated-");
+      executor.setVirtualThreads(true);
+      executor.setTaskDecorator(
+          task -> {
+            DECORATOR_RAN.set(true);
+            return task;
+          });
+      return executor;
     }
   }
 

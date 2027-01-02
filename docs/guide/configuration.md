@@ -38,7 +38,7 @@ All properties are optional. The table below lists every supported key under the
 | `enabled-rules` | `List<String>` | `[]` | Rule codes to run even when the profile tier excludes them. `disabled-rules` still wins. |
 | `mode` | `String` | `"annotated"` | Which tests the JUnit extension audits: `annotated` (opt-in via `@QueryAudit`) or `all` (every test, opt-out via `@QueryAuditExclude`). `all` additionally requires JUnit extension autodetection — see [Audit Coverage Mode](#audit-coverage-mode). |
 | `contracts.path` | `String` | `".query-audit-contracts"` | Query contracts for test methods and `QueryContractScope`: one file, or a directory whose `*.contracts` files are all read. See [contracts](contracts.md). |
-| `await-executors` | `List<String>` | `[]` | Bean names of `ThreadPoolTaskExecutor` or `ThreadPoolExecutor` pools that audited test methods and the injected `QueryContractScope` wait for. See [Background Work](#background-work). |
+| `await-executors` | `List<String>` | `[]` | Bean names of `ThreadPoolTaskExecutor`, `ThreadPoolExecutor`, or `SimpleAsyncTaskExecutor` executors that audited test methods and the injected `QueryContractScope` wait for. See [Background Work](#background-work). |
 | `wrap-data-source.enabled` | `boolean` | `true` | Surgical escape hatch (issue #134) — disables only the auto-wrap `BeanPostProcessor` while keeping `QueryInterceptor` and `QueryAuditConfig` beans active. Use this when integrating with an existing datasource-proxy (e.g. gavlyukovskiy). |
 | `fail-on-detection` | `boolean` | `true` | Whether confirmed issues (ERROR/WARNING) should cause the test to fail with an `AssertionError`. |
 | `count-instead-of-exists.enabled` | `boolean` | `false` | Enable the `count-instead-of-exists` INFO detector. Off by default because it can fire on legitimate aggregate counts. |
@@ -290,11 +290,14 @@ Without the wait, background SQL can land in teardown, after the audit ends, or 
 [contract a request or job](contracts.md#contract-a-request-or-job).
 
 Counting covers every thread, not only the named pools, so keep schedulers off during tests.
-`await-executors` accepts `ThreadPoolTaskExecutor` and `ThreadPoolExecutor` beans. With
-`spring.threads.virtual.enabled`, Spring runs `@Async` work on a `SimpleAsyncTaskExecutor`, which
-cannot be awaited; define a `ThreadPoolTaskExecutor` for tests or wait for the work in the test.
-Without Spring, wrap the tasks with `QueryCaptureSession.wrap`; see
-[parallel capture](troubleshooting.md#parallel-capture-is-incomplete).
+`await-executors` accepts `ThreadPoolTaskExecutor`, `ThreadPoolExecutor`, and
+`SimpleAsyncTaskExecutor` beans. With `spring.threads.virtual.enabled`, Spring Boot runs `@Async`
+work on a `SimpleAsyncTaskExecutor` named `taskExecutor`; name it in `await-executors` like any
+other executor. QueryAudit counts its in-flight tasks by wrapping the executor's `TaskDecorator`
+when the application context starts, keeping a decorator the application already set. Only tasks
+submitted through that Spring bean are counted; an executor created outside Spring cannot be
+awaited, so wait for its work in the test instead. Without Spring, wrap the tasks with
+`QueryCaptureSession.wrap`; see [parallel capture](troubleshooting.md#parallel-capture-is-incomplete).
 
 ---
 
