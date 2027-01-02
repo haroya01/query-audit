@@ -59,19 +59,21 @@ public class MySqlExplainAnalyzer implements ExplainAnalyzer {
       }
 
       try {
-        ExplainRow row = runExplain(connection, sql);
-        if (row == null) {
+        List<ExplainRow> rows = runExplain(connection, sql);
+        if (rows.isEmpty()) {
           throw new SQLException("EXPLAIN returned no query plan");
         }
 
-        if ("ALL".equalsIgnoreCase(row.type)) {
-          issues.add(fullTableScanIssue(query, row));
-        }
-        if (row.extra != null && row.extra.contains("Using filesort")) {
-          issues.add(filesortIssue(query, row));
-        }
-        if (row.extra != null && row.extra.contains("Using temporary")) {
-          issues.add(temporaryTableIssue(query, row));
+        for (ExplainRow row : rows) {
+          if ("ALL".equalsIgnoreCase(row.type)) {
+            issues.add(fullTableScanIssue(query, row));
+          }
+          if (row.extra != null && row.extra.contains("Using filesort")) {
+            issues.add(filesortIssue(query, row));
+          }
+          if (row.extra != null && row.extra.contains("Using temporary")) {
+            issues.add(temporaryTableIssue(query, row));
+          }
         }
       } catch (Exception failure) {
         throw new ExplainAnalysisException(issues, failure);
@@ -80,19 +82,21 @@ public class MySqlExplainAnalyzer implements ExplainAnalyzer {
     return issues;
   }
 
-  ExplainRow runExplain(Connection conn, String sql) throws SQLException {
+  List<ExplainRow> runExplain(Connection conn, String sql) throws SQLException {
+    List<ExplainRow> rows = new ArrayList<>();
     try (Statement stmt = conn.createStatement();
         ResultSet rs = stmt.executeQuery("EXPLAIN " + sql)) {
-      if (rs.next()) {
-        return new ExplainRow(
-            rs.getString("table"),
-            rs.getString("type"),
-            rs.getString("key"),
-            rs.getLong("rows"),
-            rs.getString("Extra"));
+      while (rs.next()) {
+        rows.add(
+            new ExplainRow(
+                rs.getString("table"),
+                rs.getString("type"),
+                rs.getString("key"),
+                rs.getLong("rows"),
+                rs.getString("Extra")));
       }
     }
-    return null;
+    return rows;
   }
 
   private Issue fullTableScanIssue(QueryRecord query, ExplainRow row) {
